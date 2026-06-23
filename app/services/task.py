@@ -1,13 +1,15 @@
 import math
 import os.path
 import re
+import shutil
+import subprocess
 from os import path
 
 from loguru import logger
 
 from app.config import config
 from app.models import const
-from app.models.schema import VideoConcatMode, VideoParams
+from app.models.schema import ManualVideoParams, VideoConcatMode, VideoParams
 from app.services import llm, material, subtitle, video, voice, upload_post
 from app.services import state as sm
 from app.utils import utils
@@ -385,6 +387,127 @@ def start(task_id, params: VideoParams, stop_at: str = "video"):
         task_id, state=const.TASK_STATE_COMPLETE, progress=100, **kwargs
     )
     return kwargs
+
+
+def _concat_audio_files(audio_files, output_file):
+    if len(audio_files) == 1:
+        shutil.copy(audio_files[0], output_file)
+        return
+    list_file = path.join(path.dirname(output_file), "concat_audio_list.txt")
+    with open(list_file, "w", encoding="utf-8") as f:
+        for af in audio_files:
+            f.write(f"file '{af}'\n")
+    cmd = [
+        utils.get_ffmpeg_binary(),
+        "-y", "-f", "concat", "-safe", "0",
+        "-i", list_file,
+        "-c", "copy",
+        output_file,
+    ]
+    result = subprocess.run(cmd, capture_output=True, text=True, check=False)
+    if result.returncode != 0:
+        logger.error(f"audio concat failed: {result.stderr}")
+        raise RuntimeError("audio concat failed")
+    os.remove(list_file)
+
+
+def start_manual(task_id, params: ManualVideoParams):
+    logger.info(f"start manual task: {task_id}")
+    sm.state.update_task(task_id, state=const.TASK_STATE_PROCESSING, progress=5)
+
+    scenes = params.scenes
+    if not scenes:
+        sm.state.update_task(task_id, state=const.TASK_STATE_FAILED)
+        logger.error("no scenes provided")
+        return
+
+    all_video_paths = []
+    all_audio_paths = []
+
+    total_scenes = len(scenes)
+
+    for i, scene in enumerate(scenes):
+        progress = 10 + int(40 * i / total_scenes)
+        sm.state.update_task(task_id, progress=progress)
+        logger.info(f"processing scene {i+1}/{total_scenes}")
+
+        scene_audio = path.join(utils.task_dir(task_id), f"scene_{i}.mp3")
+        sub_maker = voice.tts(
+            text=scene.text,
+            voice_name=voice.parse_voice_name(params.voice_name),
+            voice_rate=params.voice_rate,
+            voice_file=scene_audio,
+        )
+        if sub_maker is None:
+            sm.state.update_task(task_id, state=const.TASK_STATE_FAILED)
+            logger.error(f"failed to generate audio for scene {i}")
+            return
+
+        audio_dur = voice.get_audio_duration(sub_maker)
+        if audio_dur <= 0:
+            audio_dur = max(len(scene.text) * 0.25, 1.0)
+            logger.warning(f"audio duration is 0 for scene {i}, using estimated: {audio_dur}s")
+
+        scene_video = path.join(utils.task_dir(task_id), f"scene_video_{i}.mp4")
+        video.scene_image_to_video(
+            scene.image, scene_video, audio_dur, params.video_aspect
+        )
+        logger.info(f"scene {i} video created: {scene_video}, duration: {audio_dur}s")
+        all_video_paths.append(scene_video)
+        all_audio_paths.append(scene_audio)
+
+    sm.state.update_task(task_id, progress=50)
+
+    full_audio = path.join(utils.task_dir(task_id), "audio.mp3")
+    logger.info("concatenating audio files")
+    _concat_audio_files(all_audio_paths, full_audio)
+
+    sm.state.update_task(task_id, progress=60)
+
+    full_text = "\n".join([s.text for s in scenes])
+
+    subtitle_path = ""
+    if params.subtitle_enabled:
+        subtitle_path = path.join(utils.task_dir(task_id), "subtitle.srt")
+        logger.info("generating subtitle using whisper")
+        subtitle.create(audio_file=full_audio, subtitle_file=subtitle_path)
+        logger.info("correcting subtitle")
+        subtitle.correct(subtitle_file=subtitle_path, video_script=full_text)
+
+    sm.state.update_task(task_id, progress=70)
+
+    combined_video = path.join(utils.task_dir(task_id), "combined-1.mp4")
+    logger.info("combining video clips")
+    video.combine_videos(
+        combined_video_path=combined_video,
+        video_paths=all_video_paths,
+        audio_file=full_audio,
+        video_aspect=params.video_aspect,
+        video_concat_mode=params.video_concat_mode,
+        video_transition_mode=params.video_transition_mode,
+        max_clip_duration=999999,
+        threads=params.n_threads,
+    )
+
+    sm.state.update_task(task_id, progress=85)
+
+    final_video = path.join(utils.task_dir(task_id), "final-1.mp4")
+    logger.info("generating final video")
+    video.generate_video(
+        video_path=combined_video,
+        audio_path=full_audio,
+        subtitle_path=subtitle_path,
+        output_file=final_video,
+        params=params,
+    )
+
+    sm.state.update_task(
+        task_id, state=const.TASK_STATE_COMPLETE, progress=100,
+        videos=[final_video], combined_videos=[combined_video],
+        script=full_text,
+    )
+    logger.success(f"manual task {task_id} finished")
+    return {"videos": [final_video], "combined_videos": [combined_video]}
 
 
 if __name__ == "__main__":

@@ -55,6 +55,12 @@ class MaterialInfo:
     duration: int = 0
 
 
+@pydantic.dataclasses.dataclass(config=_Config)
+class SceneInfo:
+    text: str = ""
+    image: str = ""
+
+
 class VideoParams(BaseModel):
     """
     {
@@ -201,6 +207,35 @@ class BaseResponse(BaseModel):
 
 
 class TaskVideoRequest(VideoParams, BaseModel):
+    pass
+
+
+class ManualVideoParams(BaseModel):
+    scenes: List[SceneInfo] = []
+    video_aspect: Optional[VideoAspect] = VideoAspect.portrait.value
+    video_concat_mode: Optional[VideoConcatMode] = VideoConcatMode.sequential.value
+    video_transition_mode: Optional[VideoTransitionMode] = None
+    video_language: Optional[str] = ""
+    voice_name: Optional[str] = ""
+    voice_volume: Optional[float] = 1.0
+    voice_rate: Optional[float] = 1.0
+    bgm_type: Optional[str] = "random"
+    bgm_file: Optional[str] = ""
+    bgm_volume: Optional[float] = 0.2
+    subtitle_enabled: Optional[bool] = True
+    subtitle_position: Optional[str] = config.ui.get("subtitle_position", "bottom")
+    custom_position: float = config.ui.get("custom_position", 70.0)
+    font_name: Optional[str] = "STHeitiMedium.ttc"
+    text_fore_color: Optional[str] = "#FFFFFF"
+    text_background_color: Union[bool, str] = True
+    rounded_subtitle_background: bool = False
+    font_size: int = 60
+    stroke_color: Optional[str] = "#000000"
+    stroke_width: float = 1.5
+    n_threads: Optional[int] = 2
+
+
+class ManualVideoRequest(ManualVideoParams, BaseModel):
     pass
 
 

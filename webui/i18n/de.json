@@ -149,6 +149,23 @@
     "Pixabay API Key added successfully": "Pixabay-API-Schlüssel erfolgreich hinzugefügt",
     "Select Pixabay API Key to delete": "Wählen Sie den zu löschenden Pixabay-API-Schlüssel aus",
     "Delete Selected Pixabay API Key": "Ausgewählten Pixabay-API-Schlüssel löschen",
-    "Pixabay API Key deleted successfully": "Pixabay-API-Schlüssel erfolgreich gelöscht"
+    "Pixabay API Key deleted successfully": "Pixabay-API-Schlüssel erfolgreich gelöscht",
+    "Manual Mode": "Manueller Modus",
+    "Manual Mode Description": "Eigenes Skript und eigene Bilder bereitstellen. Keine KI-Skripterstellung. Keine API-Aufrufe für Bilder.",
+    "Enable Manual Mode": "Manuellen Modus aktivieren (Skript und Bilder manuell eingeben)",
+    "Manual Input Method": "Eingabemethode",
+    "Form Input": "Formular (Szenen einzeln eingeben)",
+    "JSON File Upload": "JSON-Datei hochladen",
+    "Folder + Text File": "Bilderordner + Textdatei",
+    "Scene Text": "Szenentext",
+    "Scene Image Path": "Szenen-Bildpfad",
+    "Add Scene": "Szene hinzufügen",
+    "Remove Scene": "Entfernen",
+    "Upload Scenes JSON": "Szenen-JSON-Datei hochladen",
+    "Image Folder Path": "Bilderordner-Pfad (nach Dateinamen sortiert)",
+    "Script Text File": "Skript-Textdatei (eine Zeile pro Szene)",
+    "Please provide at least one scene": "Bitte mindestens eine Szene mit Text und Bild angeben",
+    "Manual video generation completed": "Manuelle Videogenerierung abgeschlossen",
+    "Total scenes": "Szenen insgesamt"
   }
 }

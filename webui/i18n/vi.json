@@ -149,6 +149,23 @@
     "Pixabay API Key deleted successfully": "Xóa API Key Pixabay thành công",
     "Advanced Video Settings": "Cài Đặt Video Nâng Cao",
     "Video Encoder": "Bộ Mã Hóa Video",
-    "Video Encoder Help": "Tùy chọn nâng cao. libx264 là lựa chọn mặc định an toàn nhất. Khi chọn bộ mã hóa phần cứng, ứng dụng sẽ tự chuyển về libx264 nếu FFmpeg, GPU hoặc driver hiện tại không hỗ trợ."
+    "Video Encoder Help": "Tùy chọn nâng cao. libx264 là lựa chọn mặc định an toàn nhất. Khi chọn bộ mã hóa phần cứng, ứng dụng sẽ tự chuyển về libx264 nếu FFmpeg, GPU hoặc driver hiện tại không hỗ trợ.",
+    "Manual Mode": "Chế Độ Thủ Công",
+    "Manual Mode Description": "Tự cung cấp kịch bản và hình ảnh. Không dùng AI tạo kịch bản. Không gọi API lấy ảnh.",
+    "Enable Manual Mode": "Bật Chế Độ Thủ Công (Tự nhập kịch bản và hình ảnh)",
+    "Manual Input Method": "Phương Thức Nhập",
+    "Form Input": "Nhập từng scene",
+    "JSON File Upload": "Tải lên file JSON",
+    "Folder + Text File": "Thư mục ảnh + File text",
+    "Scene Text": "Nội dung Scene",
+    "Scene Image Path": "Đường dẫn ảnh",
+    "Add Scene": "Thêm Scene",
+    "Remove Scene": "Xóa",
+    "Upload Scenes JSON": "Tải lên file JSON danh sách scenes",
+    "Image Folder Path": "Đường dẫn thư mục ảnh (ghép theo thứ tự tên file)",
+    "Script Text File": "File kịch bản text (mỗi dòng 1 scene)",
+    "Please provide at least one scene": "Vui lòng cung cấp ít nhất một scene với nội dung và ảnh",
+    "Manual video generation completed": "Đã tạo video thủ công thành công",
+    "Total scenes": "Tổng số scenes"
   }
 }

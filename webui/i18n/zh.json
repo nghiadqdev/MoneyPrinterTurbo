@@ -149,6 +149,23 @@
     "Pixabay API Key deleted successfully": "Pixabay API Key 删除成功",
     "Advanced Video Settings": "高级视频设置",
     "Video Encoder": "视频编码器",
-    "Video Encoder Help": "高级选项。默认 libx264 最稳定；选择硬件编码器时，如果当前 FFmpeg、显卡或驱动不可用，会自动回退到 libx264。"
+    "Video Encoder Help": "高级选项。默认 libx264 最稳定；选择硬件编码器时，如果当前 FFmpeg、显卡或驱动不可用，会自动回退到 libx264。",
+    "Manual Mode": "手动模式",
+    "Manual Mode Description": "自行提供脚本和图片。无需AI生成脚本，无需API获取图片。",
+    "Enable Manual Mode": "启用手动模式（手动输入脚本和图片）",
+    "Manual Input Method": "输入方式",
+    "Form Input": "表单输入（逐个添加场景）",
+    "JSON File Upload": "上传JSON文件",
+    "Folder + Text File": "图片文件夹 + 文本文件",
+    "Scene Text": "场景文本",
+    "Scene Image Path": "场景图片路径",
+    "Add Scene": "添加场景",
+    "Remove Scene": "删除",
+    "Upload Scenes JSON": "上传场景JSON文件",
+    "Image Folder Path": "图片文件夹路径（按文件名顺序配对）",
+    "Script Text File": "脚本文本文件（每行一个场景）",
+    "Please provide at least one scene": "请提供至少一个包含文本和图片的场景",
+    "Manual video generation completed": "手动视频生成完成",
+    "Total scenes": "场景总数"
   }
 }

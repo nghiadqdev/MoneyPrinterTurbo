@@ -1,3 +1,4 @@
+import json
 import os
 import sys
 import webbrowser
@@ -17,7 +18,9 @@ if root_dir not in sys.path:
 
 from app.config import config
 from app.models.schema import (
+    ManualVideoParams,
     MaterialInfo,
+    SceneInfo,
     VideoAspect,
     VideoConcatMode,
     VideoParams,
@@ -76,6 +79,12 @@ if "ui_language" not in st.session_state:
 if "local_video_materials" not in st.session_state:
     # 记住用户最近一次已经落盘的本地素材，避免仅修改文案后二次生成时丢失素材列表。
     st.session_state["local_video_materials"] = []
+if "manual_mode" not in st.session_state:
+    st.session_state["manual_mode"] = False
+if "manual_scenes" not in st.session_state:
+    st.session_state["manual_scenes"] = []
+if "manual_input_method" not in st.session_state:
+    st.session_state["manual_input_method"] = "form"
 
 # 加载语言文件
 locales = utils.load_locales(i18n_dir)
@@ -665,106 +674,207 @@ params = VideoParams(video_subject="")
 uploaded_files = []
 uploaded_audio_file = None
 
+manual_mode = st.checkbox(
+    tr("Enable Manual Mode"),
+    value=st.session_state["manual_mode"],
+    key="manual_mode_checkbox",
+    help=tr("Manual Mode Description"),
+)
+st.session_state["manual_mode"] = manual_mode
+
 with left_panel:
-    with st.container(border=True):
-        st.write(tr("Video Script Settings"))
-        params.video_subject = st.text_input(
-            tr("Video Subject"),
-            key="video_subject",
-        ).strip()
-
-        video_languages = [
-            (tr("Auto Detect"), ""),
-        ]
-        for code in support_locales:
-            video_languages.append((code, code))
-
-        selected_index = st.selectbox(
-            tr("Script Language"),
-            index=0,
-            options=range(
-                len(video_languages)
-            ),  # Use the index as the internal option value
-            format_func=lambda x: video_languages[x][
-                0
-            ],  # The label is displayed to the user
-        )
-        params.video_language = video_languages[selected_index][1]
-
-        with st.expander(tr("Advanced Script Settings"), expanded=False):
-            params.paragraph_number = st.slider(
-                tr("Script Paragraph Number"),
-                min_value=llm.MIN_SCRIPT_PARAGRAPH_NUMBER,
-                max_value=llm.MAX_SCRIPT_PARAGRAPH_NUMBER,
-                value=st.session_state.get("paragraph_number_input", 1),
-                key="paragraph_number_input",
-            )
-            params.video_script_prompt = st.text_area(
-                tr("Custom Script Requirements"),
-                height=100,
-                max_chars=llm.MAX_SCRIPT_PROMPT_LENGTH,
-                placeholder=tr("Custom Script Requirements Placeholder"),
-                key="video_script_prompt",
+    if not manual_mode:
+        with st.expander(tr("Video Script Settings"), expanded=True):
+            params.video_subject = st.text_input(
+                tr("Video Subject"),
+                key="video_subject",
             ).strip()
-
-            use_custom_system_prompt = st.checkbox(
-                tr("Use Custom System Prompt"),
-                help=tr("Use Custom System Prompt Help"),
-                key="use_custom_system_prompt",
+    
+            video_languages = [
+                (tr("Auto Detect"), ""),
+            ]
+            for code in support_locales:
+                video_languages.append((code, code))
+    
+            selected_index = st.selectbox(
+                tr("Script Language"),
+                index=0,
+                options=range(
+                    len(video_languages)
+                ),  # Use the index as the internal option value
+                format_func=lambda x: video_languages[x][
+                    0
+                ],  # The label is displayed to the user
             )
-
-            if use_custom_system_prompt:
-                custom_system_prompt = st.text_area(
-                    tr("Custom System Prompt"),
-                    height=240,
-                    max_chars=llm.MAX_SCRIPT_SYSTEM_PROMPT_LENGTH,
-                    key="custom_system_prompt",
-                ).strip()
-                params.custom_system_prompt = custom_system_prompt
-            else:
-                params.custom_system_prompt = ""
-
-        if st.button(
-            tr("Generate Video Script and Keywords"), key="auto_generate_script"
-        ):
-            with st.spinner(tr("Generating Video Script and Keywords")):
-                script = llm.generate_script(
-                    video_subject=params.video_subject,
-                    language=params.video_language,
-                    paragraph_number=params.paragraph_number,
-                    video_script_prompt=params.video_script_prompt,
-                    custom_system_prompt=params.custom_system_prompt,
+            params.video_language = video_languages[selected_index][1]
+    
+            with st.expander(tr("Advanced Script Settings"), expanded=False):
+                params.paragraph_number = st.slider(
+                    tr("Script Paragraph Number"),
+                    min_value=llm.MIN_SCRIPT_PARAGRAPH_NUMBER,
+                    max_value=llm.MAX_SCRIPT_PARAGRAPH_NUMBER,
+                    value=st.session_state.get("paragraph_number_input", 1),
+                    key="paragraph_number_input",
                 )
-                terms = llm.generate_terms(params.video_subject, script)
-                if "Error: " in script:
-                    st.error(tr(script))
-                elif "Error: " in terms:
-                    st.error(tr(terms))
+                params.video_script_prompt = st.text_area(
+                    tr("Custom Script Requirements"),
+                    height=100,
+                    max_chars=llm.MAX_SCRIPT_PROMPT_LENGTH,
+                    placeholder=tr("Custom Script Requirements Placeholder"),
+                    key="video_script_prompt",
+                ).strip()
+    
+                use_custom_system_prompt = st.checkbox(
+                    tr("Use Custom System Prompt"),
+                    help=tr("Use Custom System Prompt Help"),
+                    key="use_custom_system_prompt",
+                )
+    
+                if use_custom_system_prompt:
+                    custom_system_prompt = st.text_area(
+                        tr("Custom System Prompt"),
+                        height=240,
+                        max_chars=llm.MAX_SCRIPT_SYSTEM_PROMPT_LENGTH,
+                        key="custom_system_prompt",
+                    ).strip()
+                    params.custom_system_prompt = custom_system_prompt
                 else:
-                    st.session_state["video_script"] = script
-                    st.session_state["video_terms"] = ", ".join(terms)
-        params.video_script = st.text_area(
-            tr("Video Script"), value=st.session_state["video_script"], height=280
-        )
-        if st.button(tr("Generate Video Keywords"), key="auto_generate_terms"):
-            if not params.video_script:
-                st.error(tr("Please Enter the Video Subject"))
-                st.stop()
+                    params.custom_system_prompt = ""
+    
+            if st.button(
+                tr("Generate Video Script and Keywords"), key="auto_generate_script"
+            ):
+                with st.spinner(tr("Generating Video Script and Keywords")):
+                    script = llm.generate_script(
+                        video_subject=params.video_subject,
+                        language=params.video_language,
+                        paragraph_number=params.paragraph_number,
+                        video_script_prompt=params.video_script_prompt,
+                        custom_system_prompt=params.custom_system_prompt,
+                    )
+                    terms = llm.generate_terms(params.video_subject, script)
+                    if "Error: " in script:
+                        st.error(tr(script))
+                    elif "Error: " in terms:
+                        st.error(tr(terms))
+                    else:
+                        st.session_state["video_script"] = script
+                        st.session_state["video_terms"] = ", ".join(terms)
+            params.video_script = st.text_area(
+                tr("Video Script"), value=st.session_state["video_script"], height=280
+            )
+            if st.button(tr("Generate Video Keywords"), key="auto_generate_terms"):
+                if not params.video_script:
+                    st.error(tr("Please Enter the Video Subject"))
+                    st.stop()
+    
+                with st.spinner(tr("Generating Video Keywords")):
+                    terms = llm.generate_terms(params.video_subject, params.video_script)
+                    if "Error: " in terms:
+                        st.error(tr(terms))
+                    else:
+                        st.session_state["video_terms"] = ", ".join(terms)
+    
+            params.video_terms = st.text_area(
+                tr("Video Keywords"), value=st.session_state["video_terms"]
+            )
+    else:
+        with st.expander(tr("Manual Mode"), expanded=True):
 
-            with st.spinner(tr("Generating Video Keywords")):
-                terms = llm.generate_terms(params.video_subject, params.video_script)
-                if "Error: " in terms:
-                    st.error(tr(terms))
-                else:
-                    st.session_state["video_terms"] = ", ".join(terms)
+            input_method = st.selectbox(
+                tr("Manual Input Method"),
+                options=["form", "json", "folder"],
+                format_func=lambda x: {
+                    "form": tr("Form Input"),
+                    "json": tr("JSON File Upload"),
+                    "folder": tr("Folder + Text File"),
+                }.get(x, x),
+                index=["form", "json", "folder"].index(st.session_state["manual_input_method"]),
+            )
+            st.session_state["manual_input_method"] = input_method
 
-        params.video_terms = st.text_area(
-            tr("Video Keywords"), value=st.session_state["video_terms"]
-        )
+            if input_method == "form":
+                scene_count = len(st.session_state.get("manual_scenes", []))
+                if scene_count == 0:
+                    st.session_state["manual_scenes"].append({"text": "", "image": ""})
+
+                scenes_to_remove = []
+                for i, scene in enumerate(st.session_state["manual_scenes"]):
+                    cols = st.columns([1, 3, 1])
+                    with cols[1]:
+                        scene["image"] = st.text_input(
+                            tr("Scene Image Path"),
+                            value=scene.get("image", ""),
+                            key=f"manual_img_{i}",
+                            placeholder="/path/to/image.jpg",
+                        ).strip()
+                    with cols[2]:
+                        if st.button(tr("Remove Scene"), key=f"remove_scene_{i}"):
+                            scenes_to_remove.append(i)
+                    scene["text"] = st.text_area(
+                        tr("Scene Text"),
+                        value=scene.get("text", ""),
+                        key=f"manual_text_{i}",
+                        height=80,
+                    ).strip()
+
+                for idx in sorted(scenes_to_remove, reverse=True):
+                    if len(st.session_state["manual_scenes"]) > 1:
+                        st.session_state["manual_scenes"].pop(idx)
+
+                if st.button(tr("Add Scene"), key="add_scene_btn"):
+                    st.session_state["manual_scenes"].append({"text": "", "image": ""})
+                    st.rerun()
+
+            elif input_method == "json":
+                uploaded_json = st.file_uploader(
+                    tr("Upload Scenes JSON"),
+                    type=["json"],
+                    key="manual_json_upload",
+                )
+                if uploaded_json is not None:
+                    try:
+                        data = json.loads(uploaded_json.getvalue().decode("utf-8"))
+                        scenes = data.get("scenes", [])
+                        st.session_state["manual_scenes"] = [
+                            {"text": s.get("text", ""), "image": s.get("image", "")}
+                            for s in scenes
+                        ]
+                        st.success(f"Loaded {len(st.session_state['manual_scenes'])} scenes")
+                    except Exception:
+                        st.error("Invalid JSON format")
+
+            elif input_method == "folder":
+                image_folder = st.text_input(
+                    tr("Image Folder Path"), key="manual_folder_path"
+                ).strip()
+                script_file = st.file_uploader(
+                    tr("Script Text File"),
+                    type=["txt"],
+                    key="manual_script_upload",
+                )
+                if image_folder and os.path.isdir(image_folder) and script_file is not None:
+                    import glob
+                    images = sorted(glob.glob(os.path.join(image_folder, "*")))
+                    images = [
+                        i for i in images
+                        if os.path.splitext(i)[1].lower() in (".jpg", ".jpeg", ".png", ".bmp")
+                    ]
+                    lines = script_file.getvalue().decode("utf-8").strip().split("\n")
+                    lines = [l.strip() for l in lines if l.strip()]
+                    scenes = []
+                    for j, line in enumerate(lines):
+                        img = images[j] if j < len(images) else ""
+                        scenes.append({"text": line, "image": img})
+                    st.session_state["manual_scenes"] = scenes
+                    st.success(f"Created {len(scenes)} scenes from {len(images)} images")
+                elif image_folder and not os.path.isdir(image_folder):
+                    st.warning("Image folder does not exist")
+
+            st.caption(f"{tr('Total scenes')}: {len(st.session_state.get('manual_scenes', []))}")
 
 with middle_panel:
-    with st.container(border=True):
-        st.write(tr("Video Settings"))
+    with st.expander(tr("Video Settings"), expanded=True):
         video_concat_modes = [
             (tr("Sequential"), "sequential"),
             (tr("Random"), "random"),
@@ -778,28 +888,30 @@ with middle_panel:
             (tr("Xiaohongshu"), "xiaohongshu"),
         ]
 
-        saved_video_source_name = config.app.get("video_source", "pexels")
-        saved_video_source_index = [v[1] for v in video_sources].index(
-            saved_video_source_name
-        )
-
-        selected_index = st.selectbox(
-            tr("Video Source"),
-            options=range(len(video_sources)),
-            format_func=lambda x: video_sources[x][0],
-            index=saved_video_source_index,
-        )
-        params.video_source = video_sources[selected_index][1]
-        config.app["video_source"] = params.video_source
-
-        if params.video_source == "local":
-            # Streamlit 的文件类型校验对扩展名大小写敏感，这里同时放行大小写两种形式。
-            local_file_types = ["mp4", "mov", "avi", "flv", "mkv", "jpg", "jpeg", "png"]
-            uploaded_files = st.file_uploader(
-                tr("Upload Local Files"),
-                type=local_file_types + [file_type.upper() for file_type in local_file_types],
-                accept_multiple_files=True,
+        if not manual_mode:
+            saved_video_source_name = config.app.get("video_source", "pexels")
+            saved_video_source_index = [v[1] for v in video_sources].index(
+                saved_video_source_name
             )
+
+            selected_index = st.selectbox(
+                tr("Video Source"),
+                options=range(len(video_sources)),
+                format_func=lambda x: video_sources[x][0],
+                index=saved_video_source_index,
+            )
+            params.video_source = video_sources[selected_index][1]
+            config.app["video_source"] = params.video_source
+
+            if params.video_source == "local":
+                local_file_types = ["mp4", "mov", "avi", "flv", "mkv", "jpg", "jpeg", "png"]
+                uploaded_files = st.file_uploader(
+                    tr("Upload Local Files"),
+                    type=local_file_types + [file_type.upper() for file_type in local_file_types],
+                    accept_multiple_files=True,
+                )
+        else:
+            params.video_source = "manual"
 
         selected_index = st.selectbox(
             tr("Video Concat Mode"),
@@ -849,14 +961,18 @@ with middle_panel:
         )
         params.video_aspect = VideoAspect(video_aspect_ratios[selected_index][1])
 
-        params.video_clip_duration = st.selectbox(
-            tr("Clip Duration"), options=[2, 3, 4, 5, 6, 7, 8, 9, 10], index=1
-        )
-        params.video_count = st.selectbox(
-            tr("Number of Videos Generated Simultaneously"),
-            options=[1, 2, 3, 4, 5],
-            index=0,
-        )
+        if not manual_mode:
+            params.video_clip_duration = st.selectbox(
+                tr("Clip Duration"), options=[2, 3, 4, 5, 6, 7, 8, 9, 10], index=1
+            )
+            params.video_count = st.selectbox(
+                tr("Number of Videos Generated Simultaneously"),
+                options=[1, 2, 3, 4, 5],
+                index=0,
+            )
+        else:
+            params.video_clip_duration = 999999
+            params.video_count = 1
 
         with st.expander(tr("Advanced Video Settings"), expanded=False):
             video_codec_options = [
@@ -880,8 +996,7 @@ with middle_panel:
                 help=tr("Video Encoder Help"),
             )
             config.app["video_codec"] = video_codec_options[selected_codec_index][1]
-    with st.container(border=True):
-        st.write(tr("Audio Settings"))
+    with st.expander(tr("Audio Settings"), expanded=True):
 
         # 添加TTS服务器选择下拉框
         tts_servers = [
@@ -1167,8 +1282,7 @@ with middle_panel:
         )
 
 with right_panel:
-    with st.container(border=True):
-        st.write(tr("Subtitle Settings"))
+    with st.expander(tr("Subtitle Settings"), expanded=True):
         params.subtitle_enabled = st.checkbox(tr("Enable Subtitles"), value=True)
         font_names = get_all_fonts()
         saved_font_name = config.ui.get("font_name", "MicrosoftYaHeiBold.ttc")
@@ -1346,106 +1460,181 @@ start_button = st.button(tr("Generate Video"), use_container_width=True, type="p
 if start_button:
     config.save_config()
     task_id = str(uuid4())
-    if not params.video_subject and not params.video_script:
-        st.error(tr("Video Script and Subject Cannot Both Be Empty"))
+
+    if manual_mode:
+        scenes = st.session_state.get("manual_scenes", [])
+        valid_scenes = [
+            s for s in scenes
+            if s.get("text", "").strip() and s.get("image", "").strip()
+        ]
+        if not valid_scenes:
+            st.error(tr("Please provide at least one scene"))
+            scroll_to_bottom()
+            st.stop()
+
+        manual_params = ManualVideoParams(
+            scenes=[SceneInfo(text=s["text"], image=s["image"]) for s in valid_scenes],
+            video_aspect=params.video_aspect,
+            video_concat_mode=params.video_concat_mode,
+            video_transition_mode=params.video_transition_mode,
+            video_language=params.video_language,
+            voice_name=params.voice_name,
+            voice_volume=params.voice_volume,
+            voice_rate=params.voice_rate,
+            bgm_type=params.bgm_type,
+            bgm_file=params.bgm_file,
+            bgm_volume=params.bgm_volume,
+            subtitle_enabled=params.subtitle_enabled,
+            subtitle_position=params.subtitle_position,
+            custom_position=params.custom_position,
+            font_name=params.font_name,
+            text_fore_color=params.text_fore_color,
+            text_background_color=params.text_background_color,
+            rounded_subtitle_background=params.rounded_subtitle_background,
+            font_size=params.font_size,
+            stroke_color=params.stroke_color,
+            stroke_width=params.stroke_width,
+            n_threads=params.n_threads,
+        )
+
+        log_container = st.empty()
+        log_records = []
+
+        def log_received(msg):
+            if config.ui["hide_log"]:
+                return
+            with log_container:
+                log_records.append(msg)
+                st.code("\n".join(log_records))
+
+        logger.add(log_received)
+
+        st.toast(tr("Generating Video"))
+        logger.info(tr("Start Generating Video"))
+        logger.info(utils.to_json(manual_params))
         scroll_to_bottom()
-        st.stop()
 
-    if params.video_source not in ["pexels", "pixabay", "local"]:
-        st.error(tr("Please Select a Valid Video Source"))
+        result = tm.start_manual(task_id=task_id, params=manual_params)
+        if not result or "videos" not in result:
+            st.error(tr("Video Generation Failed"))
+            logger.error(tr("Video Generation Failed"))
+            scroll_to_bottom()
+            st.stop()
+
+        video_files = result.get("videos", [])
+        st.success(tr("Manual video generation completed"))
+        try:
+            if video_files:
+                player_cols = st.columns(len(video_files) * 2 + 1)
+                for i, url in enumerate(video_files):
+                    player_cols[i * 2 + 1].video(url)
+        except Exception:
+            pass
+
+        open_task_folder(task_id)
+        logger.info(tr("Video Generation Completed"))
         scroll_to_bottom()
-        st.stop()
+    else:
+        if not params.video_subject and not params.video_script:
+            st.error(tr("Video Script and Subject Cannot Both Be Empty"))
+            scroll_to_bottom()
+            st.stop()
 
-    if params.video_source == "pexels" and not config.app.get("pexels_api_keys", ""):
-        st.error(tr("Please Enter the Pexels API Key"))
-        scroll_to_bottom()
-        st.stop()
+        if params.video_source not in ["pexels", "pixabay", "local"]:
+            st.error(tr("Please Select a Valid Video Source"))
+            scroll_to_bottom()
+            st.stop()
 
-    if params.video_source == "pixabay" and not config.app.get("pixabay_api_keys", ""):
-        st.error(tr("Please Enter the Pixabay API Key"))
-        scroll_to_bottom()
-        st.stop()
+        if params.video_source == "pexels" and not config.app.get("pexels_api_keys", ""):
+            st.error(tr("Please Enter the Pexels API Key"))
+            scroll_to_bottom()
+            st.stop()
 
-    if uploaded_audio_file:
-        task_dir = utils.task_dir(task_id)
-        # 上传文件名来自浏览器，不能直接拼到磁盘路径里；这里只保留扩展名，
-        # 并使用固定文件名保存到当前任务目录，避免路径穿越或特殊字符问题。
-        _, audio_ext = os.path.splitext(os.path.basename(uploaded_audio_file.name))
-        audio_ext = audio_ext.lower() or ".mp3"
-        custom_audio_path = os.path.join(task_dir, f"custom-audio{audio_ext}")
-        with open(custom_audio_path, "wb") as f:
-            f.write(uploaded_audio_file.getbuffer())
-        params.custom_audio_file = custom_audio_path
+        if params.video_source == "pixabay" and not config.app.get("pixabay_api_keys", ""):
+            st.error(tr("Please Enter the Pixabay API Key"))
+            scroll_to_bottom()
+            st.stop()
 
-    if uploaded_files:
-        local_videos_dir = utils.storage_dir("local_videos", create=True)
-        # 每次重新上传时都以本次选择的素材为准，避免旧素材不断重复追加。
-        params.video_materials = []
-        persisted_local_materials = []
-        for file in uploaded_files:
-            file_path = os.path.join(local_videos_dir, f"{file.file_id}_{file.name}")
-            with open(file_path, "wb") as f:
-                f.write(file.getbuffer())
+        if uploaded_audio_file:
+            task_dir = utils.task_dir(task_id)
+            # 上传文件名来自浏览器，不能直接拼到磁盘路径里；这里只保留扩展名，
+            # 并使用固定文件名保存到当前任务目录，避免路径穿越或特殊字符问题。
+            _, audio_ext = os.path.splitext(os.path.basename(uploaded_audio_file.name))
+            audio_ext = audio_ext.lower() or ".mp3"
+            custom_audio_path = os.path.join(task_dir, f"custom-audio{audio_ext}")
+            with open(custom_audio_path, "wb") as f:
+                f.write(uploaded_audio_file.getbuffer())
+            params.custom_audio_file = custom_audio_path
+
+        if uploaded_files:
+            local_videos_dir = utils.storage_dir("local_videos", create=True)
+            # 每次重新上传时都以本次选择的素材为准，避免旧素材不断重复追加。
+            params.video_materials = []
+            persisted_local_materials = []
+            for file in uploaded_files:
+                file_path = os.path.join(local_videos_dir, f"{file.file_id}_{file.name}")
+                with open(file_path, "wb") as f:
+                    f.write(file.getbuffer())
+                    m = MaterialInfo()
+                    m.provider = "local"
+                    m.url = file_path
+                    params.video_materials.append(m)
+                    persisted_local_materials.append(
+                        {
+                            "provider": m.provider,
+                            "url": m.url,
+                            "duration": m.duration,
+                        }
+                    )
+            # 将已上传并保存到本地的视频素材写入会话，供后续只改文案时直接复用。
+            st.session_state["local_video_materials"] = persisted_local_materials
+        elif params.video_source == "local" and st.session_state["local_video_materials"]:
+            # 当用户没有重新上传文件时，复用最近一次已经保存到磁盘的本地素材列表。
+            params.video_materials = []
+            for material in st.session_state["local_video_materials"]:
                 m = MaterialInfo()
-                m.provider = "local"
-                m.url = file_path
-                params.video_materials.append(m)
-                persisted_local_materials.append(
-                    {
-                        "provider": m.provider,
-                        "url": m.url,
-                        "duration": m.duration,
-                    }
-                )
-        # 将已上传并保存到本地的视频素材写入会话，供后续只改文案时直接复用。
-        st.session_state["local_video_materials"] = persisted_local_materials
-    elif params.video_source == "local" and st.session_state["local_video_materials"]:
-        # 当用户没有重新上传文件时，复用最近一次已经保存到磁盘的本地素材列表。
-        params.video_materials = []
-        for material in st.session_state["local_video_materials"]:
-            m = MaterialInfo()
-            m.provider = material.get("provider", "local")
-            m.url = material.get("url", "")
-            m.duration = material.get("duration", 0)
-            if m.url:
-                params.video_materials.append(m)
+                m.provider = material.get("provider", "local")
+                m.url = material.get("url", "")
+                m.duration = material.get("duration", 0)
+                if m.url:
+                    params.video_materials.append(m)
 
-    log_container = st.empty()
-    log_records = []
+        log_container = st.empty()
+        log_records = []
 
-    def log_received(msg):
-        if config.ui["hide_log"]:
-            return
-        with log_container:
-            log_records.append(msg)
-            st.code("\n".join(log_records))
+        def log_received(msg):
+            if config.ui["hide_log"]:
+                return
+            with log_container:
+                log_records.append(msg)
+                st.code("\n".join(log_records))
 
-    logger.add(log_received)
+        logger.add(log_received)
 
-    st.toast(tr("Generating Video"))
-    logger.info(tr("Start Generating Video"))
-    logger.info(utils.to_json(params))
-    scroll_to_bottom()
-
-    result = tm.start(task_id=task_id, params=params)
-    if not result or "videos" not in result:
-        st.error(tr("Video Generation Failed"))
-        logger.error(tr("Video Generation Failed"))
+        st.toast(tr("Generating Video"))
+        logger.info(tr("Start Generating Video"))
+        logger.info(utils.to_json(params))
         scroll_to_bottom()
-        st.stop()
 
-    video_files = result.get("videos", [])
-    st.success(tr("Video Generation Completed"))
-    try:
-        if video_files:
-            player_cols = st.columns(len(video_files) * 2 + 1)
-            for i, url in enumerate(video_files):
-                player_cols[i * 2 + 1].video(url)
-    except Exception:
-        pass
+        result = tm.start(task_id=task_id, params=params)
+        if not result or "videos" not in result:
+            st.error(tr("Video Generation Failed"))
+            logger.error(tr("Video Generation Failed"))
+            scroll_to_bottom()
+            st.stop()
 
-    open_task_folder(task_id)
-    logger.info(tr("Video Generation Completed"))
-    scroll_to_bottom()
+        video_files = result.get("videos", [])
+        st.success(tr("Video Generation Completed"))
+        try:
+            if video_files:
+                player_cols = st.columns(len(video_files) * 2 + 1)
+                for i, url in enumerate(video_files):
+                    player_cols[i * 2 + 1].video(url)
+        except Exception:
+            pass
+
+        open_task_folder(task_id)
+        logger.info(tr("Video Generation Completed"))
+        scroll_to_bottom()
 
 config.save_config()

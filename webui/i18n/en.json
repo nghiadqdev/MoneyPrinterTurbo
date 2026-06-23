@@ -149,6 +149,23 @@
     "Pixabay API Key deleted successfully": "Pixabay API Key deleted successfully",
     "Advanced Video Settings": "Advanced Video Settings",
     "Video Encoder": "Video Encoder",
-    "Video Encoder Help": "Advanced option. libx264 is the safest default. When a hardware encoder is selected, the app falls back to libx264 if the current FFmpeg, GPU, or driver cannot use it."
+    "Video Encoder Help": "Advanced option. libx264 is the safest default. When a hardware encoder is selected, the app falls back to libx264 if the current FFmpeg, GPU, or driver cannot use it.",
+    "Manual Mode": "Manual Mode",
+    "Manual Mode Description": "Provide your own script and images. No AI script generation. No API calls for images.",
+    "Enable Manual Mode": "Enable Manual Mode (Provide script and images manually)",
+    "Manual Input Method": "Input Method",
+    "Form Input": "Form (Enter scenes one by one)",
+    "JSON File Upload": "Upload JSON File",
+    "Folder + Text File": "Image Folder + Text File",
+    "Scene Text": "Scene Text",
+    "Scene Image Path": "Scene Image Path",
+    "Add Scene": "Add Scene",
+    "Remove Scene": "Remove",
+    "Upload Scenes JSON": "Upload Scenes JSON File",
+    "Image Folder Path": "Image Folder Path (images paired by alphabetical order)",
+    "Script Text File": "Script Text File (one line per scene)",
+    "Please provide at least one scene": "Please provide at least one scene with text and image",
+    "Manual video generation completed": "Manual video generation completed",
+    "Total scenes": "Total scenes"
   }
 }

@@ -149,6 +149,23 @@
     "Pixabay API Key deleted successfully": "Pixabay API Anahtarı başarıyla silindi",
     "Advanced Video Settings": "Gelişmiş Video Ayarları",
     "Video Encoder": "Video Kodlayıcı",
-    "Video Encoder Help": "Gelişmiş seçenek. libx264 en güvenli varsayılandır. Donanım kodlayıcı seçildiğinde mevcut FFmpeg, GPU veya sürücü bunu kullanamıyorsa uygulama libx264'ye geri döner."
+    "Video Encoder Help": "Gelişmiş seçenek. libx264 en güvenli varsayılandır. Donanım kodlayıcı seçildiğinde mevcut FFmpeg, GPU veya sürücü bunu kullanamıyorsa uygulama libx264'ye geri döner.",
+    "Manual Mode": "Manuel Mod",
+    "Manual Mode Description": "Kendi senaryonuzu ve görsellerinizi sağlayın. AI senaryo oluşturma yok. Görseller için API çağrısı yok.",
+    "Enable Manual Mode": "Manuel Modu Etkinleştir (Senaryo ve görselleri manuel girin)",
+    "Manual Input Method": "Giriş Yöntemi",
+    "Form Input": "Form (Sahneleri tek tek ekle)",
+    "JSON File Upload": "JSON Dosyası Yükle",
+    "Folder + Text File": "Görsel Klasörü + Metin Dosyası",
+    "Scene Text": "Sahne Metni",
+    "Scene Image Path": "Sahne Görsel Yolu",
+    "Add Scene": "Sahne Ekle",
+    "Remove Scene": "Kaldır",
+    "Upload Scenes JSON": "Sahneler JSON Dosyası Yükle",
+    "Image Folder Path": "Görsel Klasör Yolu (dosya adına göre sıralanır)",
+    "Script Text File": "Senaryo Metin Dosyası (her satır bir sahne)",
+    "Please provide at least one scene": "Lütfen metin ve görsel içeren en az bir sahne sağlayın",
+    "Manual video generation completed": "Manuel video oluşturma tamamlandı",
+    "Total scenes": "Toplam sahne"
   }
 }

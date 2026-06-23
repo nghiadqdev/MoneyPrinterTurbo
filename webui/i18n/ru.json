@@ -149,6 +149,23 @@
     "Custom Position (% from top)": "Пользовательское положение (% от верхнего края)",
     "Please enter a value between 0 and 100": "Введите значение от 0 до 100",
     "Please enter a valid number": "Введите корректное число",
-    "Please Select a Valid Video Source": "Выберите поддерживаемый источник материалов"
+    "Please Select a Valid Video Source": "Выберите поддерживаемый источник материалов",
+    "Manual Mode": "Ручной режим",
+    "Manual Mode Description": "Предоставьте свой сценарий и изображения. Без генерации ИИ. Без запросов API для изображений.",
+    "Enable Manual Mode": "Включить ручной режим (ввести сценарий и изображения вручную)",
+    "Manual Input Method": "Способ ввода",
+    "Form Input": "Форма (добавлять сцены по одной)",
+    "JSON File Upload": "Загрузить JSON файл",
+    "Folder + Text File": "Папка с изображениями + текстовый файл",
+    "Scene Text": "Текст сцены",
+    "Scene Image Path": "Путь к изображению",
+    "Add Scene": "Добавить сцену",
+    "Remove Scene": "Удалить",
+    "Upload Scenes JSON": "Загрузить JSON файл со сценами",
+    "Image Folder Path": "Путь к папке с изображениями (сопоставление по имени файла)",
+    "Script Text File": "Текстовый файл сценария (одна строка на сцену)",
+    "Please provide at least one scene": "Пожалуйста, укажите хотя бы одну сцену с текстом и изображением",
+    "Manual video generation completed": "Ручная генерация видео завершена",
+    "Total scenes": "Всего сцен"
   }
 }

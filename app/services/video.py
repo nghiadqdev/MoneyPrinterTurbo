@@ -1085,3 +1085,20 @@ def preprocess_video(materials: List[MaterialInfo], clip_duration=4):
         valid_materials.append(material)
 
     return valid_materials
+
+
+def scene_image_to_video(image_path: str, output_file: str, duration: float, aspect: VideoAspect = VideoAspect.portrait):
+    clip = ImageClip(image_path).with_duration(duration).with_position("center")
+    zoom_clip = clip.resized(
+        lambda t: 1 + (duration * 0.03) * (t / clip.duration)
+    )
+    final_clip = CompositeVideoClip([zoom_clip])
+    _write_videofile_with_codec_fallback(
+        final_clip,
+        output_file,
+        codec=_get_configured_video_codec(),
+        logger=None,
+        fps=fps,
+    )
+    close_clip(clip)
+    close_clip(final_clip)

@@ -20,6 +20,7 @@ from app.models.schema import (
     AudioRequest,
     BgmRetrieveResponse,
     BgmUploadResponse,
+    ManualVideoRequest,
     SubtitleRequest,
     TaskDeletionResponse,
     TaskQueryRequest,
@@ -131,6 +132,41 @@ def create_audio(
     background_tasks: BackgroundTasks, request: Request, body: AudioRequest
 ):
     return create_task(request, body, stop_at="audio")
+
+
+@router.post("/videos/manual", response_model=TaskResponse, summary="Generate a video from manual script and images")
+def create_manual_video(
+    background_tasks: BackgroundTasks,
+    request: Request,
+    body: ManualVideoRequest,
+):
+    return create_manual_task(request, body)
+
+
+def create_manual_task(request: Request, body: ManualVideoRequest):
+    task_id = utils.get_uuid()
+    request_id = base.get_task_id(request)
+    try:
+        task = {
+            "task_id": task_id,
+            "request_id": request_id,
+            "params": body.model_dump(),
+        }
+        sm.state.update_task(task_id)
+        task_manager.add_task(
+            tm.start_manual, task_id=task_id, params=body
+        )
+        logger.success(f"Manual task created: {utils.to_json(task)}")
+        return utils.get_response(200, task)
+    except TaskQueueFullError as e:
+        sm.state.delete_task(task_id)
+        raise HttpException(
+            task_id=task_id, status_code=429, message=f"{request_id}: {str(e)}"
+        )
+    except ValueError as e:
+        raise HttpException(
+            task_id=task_id, status_code=400, message=f"{request_id}: {str(e)}"
+        )
 
 
 def create_task(
